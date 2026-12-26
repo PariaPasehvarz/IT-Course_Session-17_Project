@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Apache Synapse mediation for this project.
+
+  Callers use only the /esb/* paths on port 8280.
+  Synapse logs the route and forwards the REST call. It does not transform
+  the JSON body (pass-through). POST is used for stock and status updates
+  because this Synapse release forwards GET and POST reliably.
+
+  Custom logs use level="custom" so Synapse does not have to build the JSON
+  payload into XML just to print it.
+-->
+<definitions xmlns="http://ws.apache.org/ns/synapse">
+
+    <sequence name="log-fault">
+        <log level="custom">
+            <property name="ESB" value="fault"/>
+            <property name="ERROR_CODE" expression="get-property('ERROR_CODE')"/>
+            <property name="ERROR_MESSAGE" expression="get-property('ERROR_MESSAGE')"/>
+        </log>
+        <send/>
+    </sequence>
+
+    <api name="InventoryAPI" context="/esb/inventory">
+        <resource methods="GET" uri-template="/products/{sku}/availability/{quantity}">
+            <inSequence>
+                <log level="custom">
+                    <property name="ESB" value="inventory.get"/>
+                    <property name="sku" expression="get-property('uri.var.sku')"/>
+                </log>
+
+                <send>
+                    <endpoint>
+                        <address uri="http://127.0.0.1:8001"/>
+                    </endpoint>
+                </send>
+            </inSequence>
+            <outSequence><send/></outSequence>
+            <faultSequence><sequence key="log-fault"/></faultSequence>
+        </resource>
+        <resource methods="GET" uri-template="/products/{sku}">
+            <inSequence>
+                <log level="custom">
+                    <property name="ESB" value="inventory.get"/>
+                    <property name="sku" expression="get-property('uri.var.sku')"/>
+                </log>
+                <send>
+                    <endpoint>
+                        <address uri="http://127.0.0.1:8001"/>
+                    </endpoint>
+                </send>
+            </inSequence>
+            <outSequence><send/></outSequence>
+            <faultSequence><sequence key="log-fault"/></faultSequence>
+        </resource>
+        <resource methods="POST" uri-template="/products/{sku}/stock">
+            <inSequence>
+                <log level="custom">
+                    <property name="ESB" value="inventory.stock"/>
+                    <property name="sku" expression="get-property('uri.var.sku')"/>
+                </log>
+                <send>
+                    <endpoint>
+                        <address uri="http://127.0.0.1:8001"/>
+                    </endpoint>
+                </send>
+            </inSequence>
+            <outSequence><send/></outSequence>
+            <faultSequence><sequence key="log-fault"/></faultSequence>
+        </resource>
+        <resource methods="GET" uri-template="/products">
+            <inSequence>
+                <log level="custom">
+                    <property name="ESB" value="inventory.list"/>
+                </log>
+                <send>
+                    <endpoint>
+                        <address uri="http://127.0.0.1:8001"/>
+                    </endpoint>
+                </send>
+            </inSequence>
+            <outSequence><send/></outSequence>
+            <faultSequence><sequence key="log-fault"/></faultSequence>
+        </resource>
+    </api>
+
+    <api name="OrderAPI" context="/esb/orders">
+        <resource methods="POST" uri-template="/{orderId}/status">
+            <inSequence>
+                <log level="custom">
+                    <property name="ESB" value="orders.status"/>
+                    <property name="orderId" expression="get-property('uri.var.orderId')"/>
+                </log>
+                <send>
+                    <endpoint>
+                        <address uri="http://127.0.0.1:8002/orders"/>
+                    </endpoint>
+                </send>
+            </inSequence>
+            <outSequence><send/></outSequence>
+            <faultSequence><sequence key="log-fault"/></faultSequence>
+        </resource>
+        <resource methods="GET" uri-template="/{orderId}">
+            <inSequence>
+                <log level="custom">
+                    <property name="ESB" value="orders.get"/>
+                    <property name="orderId" expression="get-property('uri.var.orderId')"/>
+                </log>
+                <send>
+                    <endpoint>
+                        <address uri="http://127.0.0.1:8002/orders"/>
+                    </endpoint>
+                </send>
+            </inSequence>
+            <outSequence><send/></outSequence>
+            <faultSequence><sequence key="log-fault"/></faultSequence>
+        </resource>
+        <resource methods="POST" uri-template="/">
+            <inSequence>
+                <log level="custom">
+                    <property name="ESB" value="orders.create"/>
+                </log>
+                <send>
+                    <endpoint>
+                        <address uri="http://127.0.0.1:8002/orders"/>
+                    </endpoint>
+                </send>
+            </inSequence>
+            <outSequence><send/></outSequence>
+            <faultSequence><sequence key="log-fault"/></faultSequence>
+        </resource>
+        <resource methods="GET" uri-template="/">
+            <inSequence>
+                <log level="custom">
+                    <property name="ESB" value="orders.list"/>
+                </log>
+                <send>
+                    <endpoint>
+                        <address uri="http://127.0.0.1:8002/orders"/>
+                    </endpoint>
+                </send>
+            </inSequence>
+            <outSequence><send/></outSequence>
+            <faultSequence><sequence key="log-fault"/></faultSequence>
+        </resource>
+    </api>
+
+    <api name="InventoryAgentAPI" context="/esb/agents/inventory">
+        <resource methods="POST" uri-template="/check">
+            <inSequence>
+                <log level="custom">
+                    <property name="ESB" value="agent.inventory.check"/>
+                </log>
+                <send>
+                    <endpoint>
+                        <address uri="http://127.0.0.1:8202"/>
+                    </endpoint>
+                </send>
+            </inSequence>
+            <outSequence><send/></outSequence>
+            <faultSequence><sequence key="log-fault"/></faultSequence>
+        </resource>
+        <resource methods="POST" uri-template="/reserve">
+            <inSequence>
+                <log level="custom">
+                    <property name="ESB" value="agent.inventory.reserve"/>
+                </log>
+                <send>
+                    <endpoint>
+                        <address uri="http://127.0.0.1:8202"/>
+                    </endpoint>
+                </send>
+            </inSequence>
+            <outSequence><send/></outSequence>
+            <faultSequence><sequence key="log-fault"/></faultSequence>
+        </resource>
+        <resource methods="POST" uri-template="/release">
+            <inSequence>
+                <log level="custom">
+                    <property name="ESB" value="agent.inventory.release"/>
+                </log>
+                <send>
+                    <endpoint>
+                        <address uri="http://127.0.0.1:8202"/>
+                    </endpoint>
+                </send>
+            </inSequence>
+            <outSequence><send/></outSequence>
+            <faultSequence><sequence key="log-fault"/></faultSequence>
+        </resource>
+    </api>
+
+</definitions>
