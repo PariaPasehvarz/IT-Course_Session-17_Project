@@ -1,7 +1,24 @@
+# Python
 .venv/
 __pycache__/
 *.py[cod]
+.pytest_cache/
+
+# Runtime and logs
 runtime/
 logs/
+
+# Generated data (keep seed files tracked)
 data/*.json
-.pytest_cache/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# IDE and editor
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db

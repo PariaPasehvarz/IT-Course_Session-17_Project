@@ -1,0 +1,3 @@
+[workspace]
+title = "IT-WSO2-Integration"
+packages = ["untitled"]
